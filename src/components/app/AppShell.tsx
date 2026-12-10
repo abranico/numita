@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Compass,
   Flame,
-  Home,
   LogIn,
   LogOut,
   Users,
@@ -118,14 +117,6 @@ export function AppShell({ children }: AppShellProps) {
             <span className="rounded-full bg-[#FEF6E4] border border-[#F4A925]/35 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#B45309]">
               Pronto
             </span>
-          </Link>
-
-          <Link
-            href="/"
-            className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-[#5C6672] hover:bg-[#F5EFE6]/70 hover:text-[#1E242B] border border-transparent transition-all"
-          >
-            <Home className="h-5 w-5 shrink-0" />
-            <span>Inicio</span>
           </Link>
         </nav>
 
@@ -264,14 +255,6 @@ export function AppShell({ children }: AppShellProps) {
           <span className="absolute -top-0.5 right-0 rounded-full bg-[#FEF6E4] border border-[#F4A925]/40 px-1.5 py-0.2 text-[9px] font-extrabold text-[#B45309]">
             Pronto
           </span>
-        </Link>
-
-        <Link
-          href="/"
-          className="flex flex-col items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-bold text-[#5C6672] transition-colors"
-        >
-          <Home className="h-5 w-5" />
-          <span>Inicio</span>
         </Link>
       </nav>
     </div>
