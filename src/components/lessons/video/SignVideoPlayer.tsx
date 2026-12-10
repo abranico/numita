@@ -7,7 +7,6 @@ import {
   Gauge,
   RotateCcw,
   VideoOff,
-  UploadCloud,
 } from "lucide-react";
 import { SIGNS, SignId, getSignVideoUrl } from "@/lib/curriculum";
 
@@ -87,10 +86,10 @@ export function SignVideoPlayer({
     <div
       className={`overflow-hidden rounded-3xl border border-[#1E242B]/10 bg-white shadow-sm ${className}`}
     >
-      {/* Video viewport */}
+      {/* Video viewport — portrait-friendly so vertical LSA videos are never cropped */}
       <div
-        className={`relative w-full overflow-hidden bg-[#1E242B] ${
-          compact ? "aspect-[4/3]" : "aspect-video"
+        className={`relative w-full overflow-hidden bg-[#181C21] flex items-center justify-center ${
+          compact ? "h-[300px] sm:h-[340px]" : "h-[420px] sm:h-[480px]"
         }`}
       >
         {/* Top badges */}
@@ -129,7 +128,7 @@ export function SignVideoPlayer({
                 }
               }}
               onError={() => setHasError(true)}
-              className="h-full w-full cursor-pointer object-cover"
+              className="h-full w-full cursor-pointer object-contain"
             />
 
             {/* Subtle paused overlay indicator */}
@@ -196,12 +195,8 @@ export function SignVideoPlayer({
                 compact ? "text-[11px] leading-snug" : "text-xs sm:text-sm"
               }`}
             >
-              Podés subir este video desde el botón{" "}
-              <span className="inline-flex items-center gap-1 font-semibold text-[#1E242B]">
-                <UploadCloud className="inline h-3.5 w-3.5 text-[#E85D3F]" />
-                Videos LSA
-              </span>{" "}
-              en el mapa de la unidad.
+              No pudimos cargar el video en este momento. Verificá tu conexión o
+              reintentá.
             </p>
 
             {!compact && (

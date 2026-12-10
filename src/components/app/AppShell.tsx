@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Compass,
-  Film,
   Flame,
   Home,
   LogIn,
@@ -19,7 +18,6 @@ import {
   type UserProgressState,
 } from "@/lib/progress";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { VideoManagerModal } from "@/components/app/VideoManagerModal";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -41,7 +39,6 @@ export function AppShell({ children }: AppShellProps) {
   const [progress, setProgress] = useState<UserProgressState>(DEFAULT_PROGRESS);
   const [loadingUser, setLoadingUser] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const loadProgress = useCallback(async () => {
     try {
@@ -130,22 +127,6 @@ export function AppShell({ children }: AppShellProps) {
             <Home className="h-5 w-5 shrink-0" />
             <span>Inicio</span>
           </Link>
-
-          <div className="pt-4 mt-4 border-t border-[#F3ECE2]">
-            <button
-              type="button"
-              onClick={() => setVideoModalOpen(true)}
-              className="w-full flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold text-[#5C6672] hover:bg-[#F5EFE6] hover:text-[#1E242B] transition-colors border border-dashed border-[#DED3C4]"
-            >
-              <span className="flex items-center gap-2.5">
-                <Film className="h-4 w-4 text-[#E85D3F]" />
-                <span>Videos LSA</span>
-              </span>
-              <span className="text-[10px] font-semibold text-[#8A94A0]">
-                Storage
-              </span>
-            </button>
-          </div>
         </nav>
 
         {/* User Profile & Stats */}
@@ -231,15 +212,6 @@ export function AppShell({ children }: AppShellProps) {
             <Flame className="h-3.5 w-3.5 text-[#E85D3F] fill-[#E85D3F]" />
             <span>{progress.streakDays}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setVideoModalOpen(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#EDE4D8] bg-[#FFFBF5] text-[#5C6672] hover:text-[#E85D3F] transition-colors"
-            title="Videos LSA en Supabase Storage"
-            aria-label="Abrir gestor de videos LSA"
-          >
-            <Film className="h-4 w-4" />
-          </button>
           {isAuthenticated ? (
             <button
               type="button"
@@ -302,12 +274,6 @@ export function AppShell({ children }: AppShellProps) {
           <span>Inicio</span>
         </Link>
       </nav>
-
-      {/* Video Manager Modal */}
-      <VideoManagerModal
-        isOpen={videoModalOpen}
-        onClose={() => setVideoModalOpen(false)}
-      />
     </div>
   );
 }

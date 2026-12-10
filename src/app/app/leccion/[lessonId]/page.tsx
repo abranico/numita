@@ -146,7 +146,7 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
     <div className="min-h-screen bg-[#FFFBF5] text-[#1E242B]">
       {/* Minimalist sticky header */}
       <header className="sticky top-0 z-30 border-b border-[#1E242B]/8 bg-[#FFFBF5]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4 sm:gap-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:gap-4">
           <Link
             href="/app"
             aria-label="Cerrar lección y volver al mapa"
@@ -188,68 +188,73 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
       {isCompleted ? (
         <LessonCompleteScreen lesson={lesson} score={computedScore} />
       ) : (
-        <main className="mx-auto max-w-3xl px-4 pb-36 pt-6 sm:pt-8">
+        <main className="mx-auto max-w-5xl px-4 pb-36 pt-6 sm:pt-8">
           {/* Step Kicker */}
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFF0EC] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#E85D3F]">
             <BookOpen className="h-3.5 w-3.5" />
             <span>{currentStep.kicker}</span>
           </div>
 
-          {/* STEP KIND: INPUT (Observation) */}
+          {/* STEP KIND: INPUT (Observation) — Side-by-side layout for vertical video */}
           {currentStep.kind === "input" && (
             <section className="space-y-5">
               <h1 className="text-2xl font-extrabold tracking-tight text-[#1E242B] sm:text-3xl">
                 {currentStep.title}
               </h1>
 
-              <SignVideoPlayer
-                signId={currentStep.signId}
-                showLabel
-                badgeText="Observación · LSA"
-              />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] items-start">
+                <SignVideoPlayer
+                  signId={currentStep.signId}
+                  showLabel
+                  badgeText="Observación · LSA"
+                />
 
-              {/* Warm visual context scene */}
-              <div className="rounded-3xl border border-[#1E242B]/8 bg-white p-5 shadow-xs">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF6E4] text-xl">
-                    {currentStep.sceneEmoji}
+                <div className="space-y-4">
+                  {/* Warm visual context scene */}
+                  <div className="rounded-3xl border border-[#1E242B]/8 bg-white p-5 shadow-xs">
+                    <div className="flex items-start gap-3.5">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF6E4] text-xl">
+                        {currentStep.sceneEmoji}
+                      </div>
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#1E242B]">
+                          {currentStep.sceneTitle}
+                        </h2>
+                        <p className="mt-1 text-sm leading-relaxed text-[#5C6672]">
+                          {currentStep.sceneCaption}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#1E242B]">
-                      {currentStep.sceneTitle}
-                    </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-[#5C6672]">
-                      {currentStep.sceneCaption}
+
+                  {/* Observation tip */}
+                  <div className="flex items-start gap-3 rounded-2xl border border-[#F4A925]/35 bg-[#FEF6E4]/80 px-4 py-3.5">
+                    <Eye className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
+                    <p className="text-sm font-medium text-[#1E242B]">
+                      <span className="font-bold">Pista de observación: </span>
+                      {currentStep.observationTip}
                     </p>
                   </div>
                 </div>
               </div>
-
-              {/* Observation tip */}
-              <div className="flex items-start gap-3 rounded-2xl border border-[#F4A925]/35 bg-[#FEF6E4]/80 px-4 py-3.5">
-                <Eye className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
-                <p className="text-sm font-medium text-[#1E242B]">
-                  <span className="font-bold">Pista de observación: </span>
-                  {currentStep.observationTip}
-                </p>
-              </div>
             </section>
           )}
 
-          {/* STEP KIND: CHOICE (Video -> Illustrated Cards) */}
+          {/* STEP KIND: CHOICE (Video on left -> Illustrated Cards on right) */}
           {currentStep.kind === "choice" && (
             <section className="space-y-5">
               <h1 className="text-2xl font-extrabold tracking-tight text-[#1E242B] sm:text-3xl">
                 {currentStep.prompt}
               </h1>
 
-              <SignVideoPlayer
-                signId={currentStep.signId}
-                showLabel={stepSolved}
-                badgeText="Comprensión visual"
-              />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] items-start">
+                <SignVideoPlayer
+                  signId={currentStep.signId}
+                  showLabel={stepSolved}
+                  badgeText="Comprensión visual"
+                />
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3">
                 {currentStep.options.map((opt) => {
                   const isSelected = selectedOptionId === opt.id;
                   const showCorrect = stepSolved && opt.isCorrect;
@@ -270,7 +275,7 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
                           currentStep.incorrectFeedback
                         )
                       }
-                      className={`group flex flex-col items-start rounded-3xl border-2 p-4 text-left transition-all ${
+                      className={`group flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-all ${
                         showCorrect
                           ? "border-[#2B8A6E] bg-[#E8F5F0] shadow-sm"
                           : showWrong
@@ -278,26 +283,27 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
                             : "border-[#1E242B]/10 bg-white hover:-translate-y-0.5 hover:border-[#E85D3F]/60 hover:shadow-sm"
                       } disabled:cursor-default`}
                     >
-                      <div className="mb-3 flex w-full items-center justify-between">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFFBF5] text-2xl ring-1 ring-[#1E242B]/8">
-                          {opt.emoji}
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFFBF5] text-2xl ring-1 ring-[#1E242B]/8">
+                        {opt.emoji}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <span className="block text-base font-extrabold text-[#1E242B]">
+                          {opt.label}
                         </span>
-                        {showCorrect && (
-                          <CheckCircle2 className="h-5 w-5 text-[#2B8A6E]" />
-                        )}
-                        {showWrong && (
-                          <AlertCircle className="h-5 w-5 text-[#E85D3F]" />
-                        )}
+                        <span className="mt-0.5 block text-xs leading-relaxed text-[#5C6672]">
+                          {opt.description}
+                        </span>
                       </div>
-                      <span className="text-base font-extrabold text-[#1E242B]">
-                        {opt.label}
-                      </span>
-                      <span className="mt-1 text-xs leading-relaxed text-[#5C6672]">
-                        {opt.description}
-                      </span>
+                      {showCorrect && (
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2B8A6E]" />
+                      )}
+                      {showWrong && (
+                        <AlertCircle className="h-5 w-5 shrink-0 text-[#E85D3F]" />
+                      )}
                     </button>
                   );
                 })}
+                </div>
               </div>
             </section>
           )}
@@ -514,7 +520,7 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
                 : "border-[#1E242B]/8 bg-[#FFFBF5]/95 backdrop-blur-md"
           }`}
         >
-          <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
             {/* Feedback message */}
             <div className="flex items-start gap-3">
               {feedback.kind === "correct" && (

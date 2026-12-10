@@ -263,40 +263,6 @@ export const VIDEO_LESSON_STEPS: Record<string, VideoLessonStep[]> = {
         "Observá el recorrido circular o de unión que transmite la sensación de grupo.",
     },
     {
-      id: "v3-step-2",
-      kind: "choice",
-      kicker: "Comprensión con menos pistas",
-      prompt: "¿Qué escena representa mejor el significado de este video?",
-      signId: "familia",
-      options: [
-        {
-          id: "v3-opt-group",
-          label: "Un grupo unido que comparte vínculos",
-          description: "Personas queridas reunidas formando un mismo círculo.",
-          emoji: "👨‍👩‍👧‍👦",
-          isCorrect: true,
-        },
-        {
-          id: "v3-opt-alone",
-          label: "Una persona caminando sola",
-          description: "Alguien recorriendo la calle por su cuenta.",
-          emoji: "🚶",
-          isCorrect: false,
-        },
-        {
-          id: "v3-opt-building",
-          label: "Un edificio vacío en la ciudad",
-          description: "Una construcción grande sin personas adentro.",
-          emoji: "🏢",
-          isCorrect: false,
-        },
-      ],
-      correctFeedback:
-        "¡Excelente lectura visual! Captaste el sentido de unión y pertenencia que transmite la seña de FAMILIA.",
-      incorrectFeedback:
-        "Volvé a observar el movimiento del video: transmite cercanía y grupo. ¿Cuál de las tres escenas refleja eso?",
-    },
-    {
       id: "v3-step-3",
       kind: "sequence",
       kicker: "Secuencia comprensible",

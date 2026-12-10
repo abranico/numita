@@ -117,8 +117,8 @@ export function ReferenceVideoCard({
         </div>
       )}
 
-      {/* Video Player or clean fallback */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#1E242B]">
+      {/* Video Player — portrait-friendly so vertical LSA videos are never cropped */}
+      <div className="relative h-[380px] sm:h-[430px] w-full overflow-hidden rounded-2xl bg-[#181C21] flex items-center justify-center">
         {!videoError ? (
           <>
             <video
@@ -132,7 +132,7 @@ export function ReferenceVideoCard({
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onError={() => setVideoError(true)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
             {/* Floating controls */}
             <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">

@@ -20,8 +20,8 @@ export const ALL_SIGN_IDS: SignId[] = ["mama", "papa", "casa", "familia"];
 
 export const MAX_SAMPLES_PER_SIGN = 25;
 
-export const HOLD_CONFIDENCE_THRESHOLD = 0.65;
-export const HOLD_DURATION_MS = 1200;
+export const HOLD_CONFIDENCE_THRESHOLD = 0.4;
+export const HOLD_DURATION_MS = 650;
 
 export const SIGN_POSTURE_TIPS: Record<SignId, string> = {
   mama: "Usá 1 mano elevada cerca de la mejilla o el rostro, con los dedos suavemente abiertos o en arco.",
@@ -97,9 +97,9 @@ export async function getHandLandmarker(): Promise<HandLandmarker> {
         },
         runningMode: "VIDEO",
         numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minHandDetectionConfidence: 0.35,
+        minHandPresenceConfidence: 0.35,
+        minTrackingConfidence: 0.35,
       });
       handLandmarkerInstance = landmarker;
       return landmarker;
@@ -111,9 +111,9 @@ export async function getHandLandmarker(): Promise<HandLandmarker> {
         },
         runningMode: "VIDEO",
         numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minHandDetectionConfidence: 0.35,
+        minHandPresenceConfidence: 0.35,
+        minTrackingConfidence: 0.35,
       });
       handLandmarkerInstance = landmarker;
       return landmarker;
@@ -387,18 +387,18 @@ function scoreBasePrototypes(
     // Upright hand (index tip above wrist)
     const uprightScore = clamp01((-h.indexTipRelY + 0.4) / 1.4);
 
-    // MAMÁ: 1 hand raised, fingers relatively open/relaxed (openness > 0.48)
-    const openMatch = clamp01((h.openness - 0.35) / 0.48);
+    // MAMÁ: 1 hand raised, fingers relatively open/relaxed
+    const openMatch = clamp01((h.openness - 0.2) / 0.45);
     const mamaScore = clamp01(
-      0.22 + 0.34 * heightScore + 0.32 * openMatch + 0.12 * uprightScore
+      0.34 + 0.3 * heightScore + 0.26 * openMatch + 0.1 * uprightScore
     );
 
-    // PAPÁ: 1 hand raised, fingers more curved/closed or pinched (openness < 0.55 or pinch small)
-    const closedMatch = clamp01((0.68 - h.openness) / 0.52);
-    const pinchMatch = clamp01((0.95 - h.thumbIndexPinch) / 0.65);
+    // PAPÁ: 1 hand raised, fingers more curved/closed or pinched
+    const closedMatch = clamp01((0.82 - h.openness) / 0.52);
+    const pinchMatch = clamp01((1.15 - h.thumbIndexPinch) / 0.7);
     const papaShape = Math.max(closedMatch, pinchMatch * 0.9);
     const papaScore = clamp01(
-      0.2 + 0.34 * heightScore + 0.36 * papaShape + 0.1 * uprightScore
+      0.32 + 0.3 * heightScore + 0.28 * papaShape + 0.1 * uprightScore
     );
 
     // 2-hand signs get low score when only 1 hand is visible
@@ -442,28 +442,28 @@ function scoreBasePrototypes(
   const flatHands = clamp01((avgOpenness - 0.35) / 0.45);
 
   const casaScore = clamp01(
-    0.18 +
-      0.34 * fingertipsClose +
-      0.24 * roofTriangle +
-      0.14 * flatHands +
+    0.32 +
+      0.3 * fingertipsClose +
+      0.18 * roofTriangle +
+      0.1 * flatHands +
       0.1 * handsElevated
   );
 
   // Arc / interaction geometry for FAMILIA:
   // 2 hands interacting at medium distance, slightly curved/pinched or wrists close in an arc
-  const arcSpan = clamp01(1 - Math.abs(tipDist - 0.26) / 0.26);
+  const arcSpan = clamp01(1 - Math.abs(tipDist - 0.26) / 0.34);
   const curvedOrPinched = clamp01(
-    Math.max((0.75 - avgOpenness) / 0.55, (1.05 - avgPinch) / 0.7)
+    Math.max((0.85 - avgOpenness) / 0.55, (1.2 - avgPinch) / 0.75)
   );
-  const symmetricHeight = clamp01(1 - Math.abs(h1.wristY - h2.wristY) / 0.25);
-  const notRoofTipTouch = clamp01((tipDist - 0.09) / 0.16);
+  const symmetricHeight = clamp01(1 - Math.abs(h1.wristY - h2.wristY) / 0.32);
+  const notRoofTipTouch = clamp01((tipDist - 0.06) / 0.16);
 
   const familiaScore = clamp01(
-    0.18 +
-      0.28 * arcSpan +
-      0.26 * curvedOrPinched +
-      0.16 * symmetricHeight +
-      0.12 * notRoofTipTouch
+    0.32 +
+      0.24 * arcSpan +
+      0.22 * curvedOrPinched +
+      0.12 * symmetricHeight +
+      0.1 * notRoofTipTouch
   );
 
   const hint =
@@ -579,8 +579,8 @@ export function classifyHandLandmarks(
       const { id, sim } = entries[i];
       const relProb = expVals[i] / expSum;
       // Gate by absolute cosine similarity so unrelated poses stay low
-      const absGate = clamp01((sim - 0.58) / 0.32);
-      scores[id] = Number(clamp01(relProb * (0.3 + 0.7 * absGate)).toFixed(3));
+      const absGate = clamp01((sim - 0.42) / 0.38);
+      scores[id] = Number(clamp01(relProb * (0.4 + 0.6 * absGate)).toFixed(3));
     }
 
     // For any uncalibrated signs, scale down slightly if a calibrated sign matches strongly
