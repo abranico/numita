@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get("code");
+  const nextParam = searchParams.get("next");
+
+  // Solo permitimos rutas internas relativas para evitar open redirects
+  const next =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      ? nextParam
+      : "/app";
+
+  if (code) {
+    try {
+      const supabase = await createClient();
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+
+      if (!error) {
+        const forwardedHost = request.headers.get("x-forwarded-host");
+        const isLocalEnv = process.env.NODE_ENV === "development";
+
+        if (isLocalEnv) {
+          return NextResponse.redirect(`${origin}${next}`);
+        }
+        if (forwardedHost) {
+          return NextResponse.redirect(`https://${forwardedHost}${next}`);
+        }
+        return NextResponse.redirect(`${origin}${next}`);
+      }
+    } catch {
+      // Si falla el intercambio de código, redirigimos a la landing
+    }
+  }
+
+  return NextResponse.redirect(`${origin}/`);
+}
