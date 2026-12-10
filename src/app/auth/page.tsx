@@ -34,7 +34,7 @@ function translateAuthError(message: string): string {
     return "El email o la contraseña no coinciden. Revisalos e intentá de nuevo.";
   }
   if (lower.includes("email not confirmed")) {
-    return "Todavía falta confirmar tu email. Revisá tu casilla (y spam) o entrá con el acceso rápido de invitado.";
+    return "Todavía falta confirmar tu email. Revisá tu casilla (y spam) o ingresá con Google.";
   }
   if (lower.includes("user already registered") || lower.includes("already been registered")) {
     return "Ya existe una cuenta con ese email. Probá iniciar sesión en la otra pestaña.";
@@ -45,14 +45,14 @@ function translateAuthError(message: string): string {
   if (lower.includes("unable to validate email address") || lower.includes("invalid email")) {
     return "Ingresá un email válido (por ejemplo, nombre@correo.com).";
   }
-  if (lower.includes("anonymous sign-ins are disabled")) {
-    return "El acceso anónimo no está activado en tu proyecto de Supabase.";
+  if (lower.includes("provider is not enabled")) {
+    return "El inicio de sesión con Google todavía no está activado en Supabase. Activalo en Authentication → Providers → Google.";
   }
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Hiciste demasiados intentos seguidos. Esperá unos segundos y volvé a probar.";
   }
   if (lower.includes("failed to fetch") || lower.includes("network")) {
-    return "No pudimos conectarnos con Supabase. Revisá tu conexión o entrá en modo demo.";
+    return "No pudimos conectarnos con Supabase. Revisá tu conexión e intentá de nuevo.";
   }
 
   return message || "Ocurrió un error inesperado. Intentá de nuevo en unos segundos.";
@@ -72,11 +72,10 @@ export default function AuthPage() {
   const [activeUser, setActiveUser] = useState<User | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
-  const [guestLoading, setGuestLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [guestFallbackAvailable, setGuestFallbackAvailable] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,7 +113,6 @@ export default function AuthPage() {
   function handleTabChange(tab: AuthTab) {
     setActiveTab(tab);
     setErrorMessage(null);
-    setGuestFallbackAvailable(false);
     setConfirmationEmail(null);
   }
 
@@ -135,14 +133,12 @@ export default function AuthPage() {
   async function handleEmailSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage(null);
-    setGuestFallbackAvailable(false);
     setConfirmationEmail(null);
 
     if (!supabaseReady) {
       setErrorMessage(
-        "Supabase todavía no está configurado en este entorno. Podés entrar directo a la demo para probar Numita."
+        "Supabase todavía no está configurado en este entorno. Revisá tus variables de entorno."
       );
-      setGuestFallbackAvailable(true);
       return;
     }
 
@@ -214,48 +210,41 @@ export default function AuthPage() {
     }
   }
 
-  async function handleGuestSignIn() {
+  async function handleGoogleSignIn() {
     setErrorMessage(null);
-    setGuestFallbackAvailable(false);
     setConfirmationEmail(null);
 
     if (!supabaseReady) {
-      router.push("/app");
+      setErrorMessage(
+        "Supabase todavía no está configurado en este entorno. Revisá tus variables de entorno."
+      );
       return;
     }
 
-    setGuestLoading(true);
+    setGoogleLoading(true);
 
     try {
       const supabase = createClient();
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const redirectTo =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback`
+          : undefined;
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+        },
+      });
 
       if (error) {
-        setErrorMessage(
-          `${translateAuthError(
-            error.message
-          )} Igual podés entrar directo en modo demo o crear una cuenta con email y contraseña.`
-        );
-        setGuestFallbackAvailable(true);
-        return;
+        setErrorMessage(translateAuthError(error.message));
+        setGoogleLoading(false);
       }
-
-      if (data.user) {
-        await upsertProfileSafely(data.user.id, "Invitado Numita");
-      }
-
-      router.push("/app");
-      router.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      setErrorMessage(
-        `${translateAuthError(
-          msg
-        )} Igual podés entrar directo en modo demo o usar email y contraseña.`
-      );
-      setGuestFallbackAvailable(true);
-    } finally {
-      setGuestLoading(false);
+      setErrorMessage(translateAuthError(msg));
+      setGoogleLoading(false);
     }
   }
 
@@ -282,11 +271,11 @@ export default function AuthPage() {
 
   const mascotMood = activeUser
     ? "cheering"
-    : submitting || guestLoading
+    : submitting || googleLoading
     ? "thinking"
     : "waving";
 
-  const isBusy = submitting || guestLoading || signingOut;
+  const isBusy = submitting || googleLoading || signingOut;
 
   return (
     <div className="min-h-screen bg-[#FFFBF5] text-[#1E242B] flex flex-col lg:flex-row">
@@ -350,7 +339,7 @@ export default function AuthPage() {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E8F5F0] text-[#2B8A6E]">
                 <ShieldCheck className="h-4 w-4" />
               </span>
-              <span>Acceso seguro con Supabase Auth o modo invitado en 1 clic</span>
+              <span>Acceso seguro con Google o email mediante Supabase Auth</span>
             </li>
             <li className="flex items-center gap-3 text-sm text-[#1E242B]">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF6E4] text-[#D98A0C]">
@@ -484,36 +473,46 @@ export default function AuthPage() {
                   </p>
                 </div>
 
-                {/* Acceso rápido 1 clic para hackathon / demo */}
-                <div className="rounded-2xl bg-[#E8F5F0]/75 border border-[#2B8A6E]/25 p-4">
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#2B8A6E]">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Acceso en 1 clic
-                    </span>
-                    <span className="text-[11px] font-medium text-[#5C6672]">
-                      Sin registro
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleGuestSignIn}
-                    disabled={isBusy}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#2B8A6E] hover:bg-[#227058] text-white font-bold px-4 py-3 text-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
-                  >
-                    {guestLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Preparando tu sesión...
-                      </>
-                    ) : (
-                      <>
-                        Entrar rápido a la demo (Invitado)
-                        <ArrowRight className="h-4 w-4" />
-                      </>
-                    )}
-                  </button>
-                </div>
+                {/* Acceso con Google */}
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={isBusy}
+                  className="w-full inline-flex items-center justify-center gap-3 rounded-2xl bg-[#FFFFFF] hover:bg-[#FFFBF5] border border-[#DED4C7] hover:border-[#C9BCAE] text-[#1E242B] font-bold px-4 py-3.5 text-sm shadow-xs transition-all disabled:opacity-60 cursor-pointer"
+                >
+                  {googleLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-[#E85D3F]" />
+                      Conectando con Google...
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        className="h-5 w-5 shrink-0"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
+                      </svg>
+                      Continuar con Google
+                    </>
+                  )}
+                </button>
 
                 {/* Separador */}
                 <div className="relative flex items-center">
@@ -577,15 +576,6 @@ export default function AuthPage() {
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleGuestSignIn}
-                      disabled={isBusy}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFFFF] hover:bg-[#FFFBF5] border border-[#EDE6DC] px-3.5 py-2 text-xs font-bold text-[#2B8A6E] transition-colors cursor-pointer"
-                    >
-                      ¿Preferís probar ahora? Entrar rápido como invitado
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 )}
 
@@ -601,16 +591,6 @@ export default function AuthPage() {
                         {errorMessage}
                       </p>
                     </div>
-
-                    {guestFallbackAvailable && (
-                      <Link
-                        href="/app"
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFFFF] hover:bg-[#FFFBF5] border border-[#EDE6DC] px-3.5 py-2.5 text-xs font-bold text-[#1E242B] transition-colors"
-                      >
-                        Entrar igual a /app en modo demo
-                        <ArrowRight className="h-3.5 w-3.5 text-[#E85D3F]" />
-                      </Link>
-                    )}
                   </div>
                 )}
 
