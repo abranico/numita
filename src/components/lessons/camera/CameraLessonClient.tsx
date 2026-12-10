@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Camera,
@@ -11,7 +12,7 @@ import {
   Info,
   Loader2,
   RefreshCw,
-  Sliders,
+  SkipForward,
   Sparkles,
 } from "lucide-react";
 import {
@@ -28,13 +29,11 @@ import {
   classifyHandLandmarks,
   drawHandLandmarks,
   getHandLandmarker,
-  getSampleCounts,
   loadCalibratedSamples,
   type CalibrationStore,
   type RecognitionResult,
 } from "@/lib/lsa-recognizer";
 import { ReferenceVideoCard } from "@/components/lessons/camera/ReferenceVideoCard";
-import { CalibrationModal } from "@/components/lessons/camera/CalibrationModal";
 import { LessonCompleteCard } from "@/components/lessons/camera/LessonCompleteCard";
 
 interface PracticeStep {
@@ -107,6 +106,7 @@ interface CameraLessonClientProps {
 }
 
 export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
+  const router = useRouter();
   const lesson = getLessonById(lessonId);
   const nextLesson = getNextLesson(lessonId);
   const steps = useMemo(() => LESSON_STEPS[lessonId] ?? [], [lessonId]);
@@ -116,6 +116,7 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
   const [lessonCompleted, setLessonCompleted] = useState(false);
   const [savingCompletion, setSavingCompletion] = useState(false);
   const [savedToDb, setSavedToDb] = useState(false);
+  const [skipping, setSkipping] = useState(false);
 
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
   const [cameraErrorMsg, setCameraErrorMsg] = useState<string | null>(null);
@@ -123,9 +124,8 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
     useState<RecognitionResult>(EMPTY_RECOGNITION);
   const [holdProgress, setHoldProgress] = useState(0);
 
-  const [calibrationOpen, setCalibrationOpen] = useState(false);
-  const [calibrationStore, setCalibrationStore] = useState<CalibrationStore>(
-    () => loadCalibratedSamples()
+  const [calibrationStore] = useState<CalibrationStore>(() =>
+    loadCalibratedSamples()
   );
 
   // Refs for real-time MediaPipe loop (avoids stale closures & excessive re-renders)
@@ -147,9 +147,6 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
 
   const calibrationStoreRef = useRef(calibrationStore);
   calibrationStoreRef.current = calibrationStore;
-
-  const calibrationOpenRef = useRef(calibrationOpen);
-  calibrationOpenRef.current = calibrationOpen;
 
   const stepIndexRef = useRef(stepIndex);
   stepIndexRef.current = stepIndex;
@@ -329,8 +326,8 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
               );
             }
 
-            // Temporal stability meter (disabled while calibration modal is open or between steps)
-            if (!calibrationOpenRef.current && !stepValidatedRef.current && currentTarget) {
+            // Temporal stability meter (disabled between steps)
+            if (!stepValidatedRef.current && currentTarget) {
               if (isMatchingTarget) {
                 missGraceMsRef.current = 0;
                 holdMsRef.current = Math.min(
@@ -416,10 +413,17 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
     lessonCompletedRef.current = false;
   };
 
-  const getLatestFeatureVector = useCallback(
-    () => latestFeatureRef.current,
-    []
-  );
+  const handleSkipLesson = async () => {
+    if (skipping || !lesson) return;
+    setSkipping(true);
+    stopCameraResources();
+    try {
+      await completeLessonInDb(lesson.id, lesson.xpReward, 100);
+    } catch {
+      // Ignore error and proceed
+    }
+    router.push(nextLesson ? nextLesson.href : "/app");
+  };
 
   // Invalid lessonId guard
   if (!lesson || lesson.type !== "camera" || steps.length === 0) {
@@ -460,13 +464,12 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
 
   const currentStep = steps[stepIndex];
   const targetSign = SIGNS[currentStep.signId];
-  const sampleCounts = getSampleCounts(calibrationStore);
-  const calibratedCount = Object.values(sampleCounts).filter((c) => c >= 3).length;
 
   const isTargetMatching =
     recognition.handsDetected > 0 &&
-    recognition.predictedSign === currentStep.signId &&
-    recognition.confidence >= HOLD_CONFIDENCE_THRESHOLD;
+    ((recognition.scores[currentStep.signId] ?? 0) >= HOLD_CONFIDENCE_THRESHOLD ||
+      (recognition.predictedSign === currentStep.signId &&
+        recognition.confidence >= HOLD_CONFIDENCE_THRESHOLD));
 
   const overallProgressPct = Math.round(
     ((stepIndex + (stepValidated ? 1 : 0)) / steps.length) * 100
@@ -521,19 +524,15 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
             </span>
           </div>
 
-          {/* Calibration button */}
+          {/* Skip lesson button */}
           <button
             type="button"
-            onClick={() => setCalibrationOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-[#EAE0D2] bg-white px-3.5 py-2 text-xs font-bold text-[#1E242B] shadow-2xs transition hover:border-[#E85D3F] hover:text-[#E85D3F]"
+            onClick={() => void handleSkipLesson()}
+            disabled={skipping}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-[#EAE0D2] bg-white px-3.5 py-2 text-xs font-bold text-[#5C6672] shadow-2xs transition hover:border-[#E85D3F] hover:text-[#E85D3F] disabled:opacity-50 cursor-pointer"
           >
-            <Sliders className="h-4 w-4 text-[#E85D3F]" />
-            <span className="hidden sm:inline">Calibrar IA</span>
-            {calibratedCount > 0 && (
-              <span className="rounded-full bg-[#E8F5F0] px-2 py-0.5 text-[10px] font-extrabold text-[#2B8A6E]">
-                {calibratedCount}/4
-              </span>
-            )}
+            <span>{skipping ? "Saltando..." : "Saltar lección"}</span>
+            <SkipForward className="h-3.5 w-3.5" />
           </button>
         </div>
       </header>
@@ -565,25 +564,15 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
                     </p>
                     <p className="text-xs text-[#5C6672]">
                       Hacé la seña <strong>{targetSign.label}</strong> y
-                      mantenela ~1.2s
+                      mantenela un instante
                     </p>
                   </div>
                 </div>
 
-                {/* Classifier mode pill */}
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                    recognition.mode === "calibrated-knn"
-                      ? "bg-[#E8F5F0] text-[#2B8A6E]"
-                      : "bg-[#FEF6E4] text-[#B45309]"
-                  }`}
-                >
+                {/* Classifier status pill */}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F5F0] px-3 py-1 text-xs font-bold text-[#2B8A6E]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {recognition.mode === "calibrated-knn"
-                    ? "IA k-NN calibrada"
-                    : recognition.mode === "hybrid"
-                      ? "IA híbrida"
-                      : "IA MediaPipe base"}
+                  IA LSA activa
                 </span>
               </div>
 
@@ -789,16 +778,6 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
           </p>
         </footer>
       </div>
-
-      {/* Few-Shot Calibration Modal */}
-      <CalibrationModal
-        isOpen={calibrationOpen}
-        onClose={() => setCalibrationOpen(false)}
-        calibrationStore={calibrationStore}
-        onUpdateStore={setCalibrationStore}
-        getLatestFeatureVector={getLatestFeatureVector}
-        cameraActive={cameraStatus === "active"}
-      />
     </main>
   );
 }

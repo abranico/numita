@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   X,
   ArrowRight,
@@ -12,8 +12,10 @@ import {
   Sparkles,
   Plus,
   BookOpen,
+  SkipForward,
 } from "lucide-react";
-import { LessonNode, getLessonById } from "@/lib/curriculum";
+import { LessonNode, getLessonById, getNextLesson } from "@/lib/curriculum";
+import { completeLessonInDb } from "@/lib/progress";
 import { NumitaMascot } from "@/components/NumitaMascot";
 import { SignVideoPlayer } from "@/components/lessons/video/SignVideoPlayer";
 import {
@@ -77,12 +79,26 @@ interface VideoLessonRunnerProps {
 }
 
 function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
+  const router = useRouter();
+  const nextLesson = getNextLesson(lesson.id);
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [stepSolved, setStepSolved] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<FeedbackState>({ kind: "idle" });
   const [mistakes, setMistakes] = useState<number>(0);
+  const [skipping, setSkipping] = useState<boolean>(false);
+
+  const handleSkipLesson = async () => {
+    if (skipping) return;
+    setSkipping(true);
+    try {
+      await completeLessonInDb(lesson.id, lesson.xpReward, 100);
+    } catch {
+      // Ignore error and continue
+    }
+    router.push(nextLesson ? nextLesson.href : "/app");
+  };
 
   const currentStep = steps[stepIndex];
   const totalSteps = steps.length;
@@ -181,6 +197,18 @@ function VideoLessonRunner({ lesson, steps }: VideoLessonRunnerProps) {
             <Sparkles className="h-3.5 w-3.5 text-[#F4A925]" />
             +{lesson.xpReward} XP
           </span>
+
+          {!isCompleted && (
+            <button
+              type="button"
+              onClick={() => void handleSkipLesson()}
+              disabled={skipping}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#1E242B]/12 bg-white px-3 py-1.5 text-xs font-bold text-[#5C6672] transition hover:border-[#E85D3F] hover:text-[#E85D3F] disabled:opacity-50 cursor-pointer"
+            >
+              <span>{skipping ? "Saltando..." : "Saltar lección"}</span>
+              <SkipForward className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </header>
 
