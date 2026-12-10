@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   SIGNS,
-  SIGN_LIST,
   getLessonById,
   getNextLesson,
   type SignId,
@@ -621,8 +620,7 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
                             : "bg-black/65 text-white"
                         }`}
                       >
-                        Detectado: {SIGNS[recognition.predictedSign].label} (
-                        {Math.round(recognition.confidence * 100)}%)
+                        Detectado: {SIGNS[recognition.predictedSign].label}
                       </span>
                     )}
                   </div>
@@ -702,7 +700,7 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
                       ? `¡${targetSign.label} validada!`
                       : isTargetMatching
                         ? `Manteniendo seña ${targetSign.label}...`
-                        : `Objetivo: ${targetSign.label} (confianza ≥ ${Math.round(HOLD_CONFIDENCE_THRESHOLD * 100)}%)`}
+                        : `Objetivo: ${targetSign.label}`}
                   </span>
                   <span
                     className={
@@ -727,42 +725,6 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
                 <p className="mt-2 text-xs text-[#5C6672]">
                   {recognition.liveHint}
                 </p>
-              </div>
-
-              {/* Live 4-class probability telemetry */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {SIGN_LIST.map((s) => {
-                  const pct = Math.round((recognition.scores[s.id] ?? 0) * 100);
-                  const isTarget = s.id === currentStep.signId;
-                  return (
-                    <div
-                      key={s.id}
-                      className={`rounded-2xl border p-2.5 transition ${
-                        isTarget
-                          ? "border-[#E85D3F] bg-[#FFF0EC]/60"
-                          : "border-[#EFE5D8] bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs font-bold text-[#1E242B]">
-                        <span>
-                          {s.emoji} {s.label}
-                        </span>
-                        <span className="tabular-nums text-[#5C6672]">
-                          {pct}%
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F5EFE6]">
-                        <div
-                          className="h-full rounded-full transition-all duration-150"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: isTarget ? "#2B8A6E" : s.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           </div>
