@@ -304,15 +304,11 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
             };
 
             const currentTarget = steps[stepIndexRef.current]?.signId;
-            const targetScore = currentTarget
-              ? classified.scores[currentTarget] ?? 0
-              : 0;
             const isMatchingTarget =
               Boolean(currentTarget) &&
               classified.handsDetected > 0 &&
-              (targetScore >= HOLD_CONFIDENCE_THRESHOLD ||
-                (classified.predictedSign === currentTarget &&
-                  classified.confidence >= HOLD_CONFIDENCE_THRESHOLD));
+              classified.predictedSign === currentTarget &&
+              classified.confidence >= HOLD_CONFIDENCE_THRESHOLD;
 
             const ctx = canvas.getContext("2d");
             if (ctx) {
@@ -338,8 +334,8 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
                 }
               } else {
                 missGraceMsRef.current += dt;
-                if (missGraceMsRef.current > 450) {
-                  holdMsRef.current = Math.max(0, holdMsRef.current - dt * 0.6);
+                if (missGraceMsRef.current > 280) {
+                  holdMsRef.current = Math.max(0, holdMsRef.current - dt * 1.1);
                 }
               }
             }
@@ -466,9 +462,8 @@ export function CameraLessonClient({ lessonId }: CameraLessonClientProps) {
 
   const isTargetMatching =
     recognition.handsDetected > 0 &&
-    ((recognition.scores[currentStep.signId] ?? 0) >= HOLD_CONFIDENCE_THRESHOLD ||
-      (recognition.predictedSign === currentStep.signId &&
-        recognition.confidence >= HOLD_CONFIDENCE_THRESHOLD));
+    recognition.predictedSign === currentStep.signId &&
+    recognition.confidence >= HOLD_CONFIDENCE_THRESHOLD;
 
   const overallProgressPct = Math.round(
     ((stepIndex + (stepValidated ? 1 : 0)) / steps.length) * 100

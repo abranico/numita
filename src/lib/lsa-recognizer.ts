@@ -20,8 +20,8 @@ export const ALL_SIGN_IDS: SignId[] = ["mama", "papa", "casa", "familia"];
 
 export const MAX_SAMPLES_PER_SIGN = 25;
 
-export const HOLD_CONFIDENCE_THRESHOLD = 0.4;
-export const HOLD_DURATION_MS = 650;
+export const HOLD_CONFIDENCE_THRESHOLD = 0.62;
+export const HOLD_DURATION_MS = 1150;
 
 export const SIGN_POSTURE_TIPS: Record<SignId, string> = {
   mama: "Usá 1 mano elevada cerca de la mejilla o el rostro, con los dedos suavemente abiertos o en arco.",
@@ -387,18 +387,18 @@ function scoreBasePrototypes(
     // Upright hand (index tip above wrist)
     const uprightScore = clamp01((-h.indexTipRelY + 0.4) / 1.4);
 
-    // MAMÁ: 1 hand raised, fingers relatively open/relaxed
-    const openMatch = clamp01((h.openness - 0.2) / 0.45);
+    // MAMÁ: 1 hand raised near face, fingers clearly open
+    const openMatch = clamp01((h.openness - 0.45) / 0.42);
     const mamaScore = clamp01(
-      0.34 + 0.3 * heightScore + 0.26 * openMatch + 0.1 * uprightScore
+      0.08 + 0.34 * heightScore + 0.44 * openMatch + 0.14 * uprightScore
     );
 
-    // PAPÁ: 1 hand raised, fingers more curved/closed or pinched
-    const closedMatch = clamp01((0.82 - h.openness) / 0.52);
-    const pinchMatch = clamp01((1.15 - h.thumbIndexPinch) / 0.7);
-    const papaShape = Math.max(closedMatch, pinchMatch * 0.9);
+    // PAPÁ: 1 hand raised near face, fingers clearly closed/pinched
+    const closedMatch = clamp01((0.58 - h.openness) / 0.45);
+    const pinchMatch = clamp01((0.85 - h.thumbIndexPinch) / 0.55);
+    const papaShape = Math.max(closedMatch, pinchMatch * 0.92);
     const papaScore = clamp01(
-      0.32 + 0.3 * heightScore + 0.28 * papaShape + 0.1 * uprightScore
+      0.08 + 0.34 * heightScore + 0.46 * papaShape + 0.12 * uprightScore
     );
 
     // 2-hand signs get low score when only 1 hand is visible
@@ -442,28 +442,28 @@ function scoreBasePrototypes(
   const flatHands = clamp01((avgOpenness - 0.35) / 0.45);
 
   const casaScore = clamp01(
-    0.32 +
-      0.3 * fingertipsClose +
-      0.18 * roofTriangle +
-      0.1 * flatHands +
-      0.1 * handsElevated
+    0.08 +
+      0.38 * fingertipsClose +
+      0.26 * roofTriangle +
+      0.16 * flatHands +
+      0.12 * handsElevated
   );
 
   // Arc / interaction geometry for FAMILIA:
   // 2 hands interacting at medium distance, slightly curved/pinched or wrists close in an arc
-  const arcSpan = clamp01(1 - Math.abs(tipDist - 0.26) / 0.34);
+  const arcSpan = clamp01(1 - Math.abs(tipDist - 0.26) / 0.26);
   const curvedOrPinched = clamp01(
-    Math.max((0.85 - avgOpenness) / 0.55, (1.2 - avgPinch) / 0.75)
+    Math.max((0.72 - avgOpenness) / 0.52, (1.0 - avgPinch) / 0.65)
   );
-  const symmetricHeight = clamp01(1 - Math.abs(h1.wristY - h2.wristY) / 0.32);
-  const notRoofTipTouch = clamp01((tipDist - 0.06) / 0.16);
+  const symmetricHeight = clamp01(1 - Math.abs(h1.wristY - h2.wristY) / 0.25);
+  const notRoofTipTouch = clamp01((tipDist - 0.1) / 0.16);
 
   const familiaScore = clamp01(
-    0.32 +
-      0.24 * arcSpan +
-      0.22 * curvedOrPinched +
-      0.12 * symmetricHeight +
-      0.1 * notRoofTipTouch
+    0.08 +
+      0.3 * arcSpan +
+      0.3 * curvedOrPinched +
+      0.18 * symmetricHeight +
+      0.14 * notRoofTipTouch
   );
 
   const hint =
